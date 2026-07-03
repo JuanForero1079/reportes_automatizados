@@ -1,0 +1,38 @@
+# Entorno virtual
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Logs
+logs/*.log
+
+# Archivos generados
+output/
+
+# PyInstaller
+build/
+dist/
+
+# VS Code
+.vscode/
+
+# Excel
+*.xlsx
+*.xls
+*.xlsm
+
+# Si quieres conservar la carpeta pero no su contenido
+input/*
+templates/*
+
+# Mantener la estructura de carpetas
+!input/.gitkeep
+!templates/.gitkeep
+
+# Sistema
+.DS_Store
+Thumbs.db

@@ -1,93 +1,313 @@
 """
-Módulo encargado de generar archivos Excel a partir del template.
+Módulo encargado de generar archivos Excel
+a partir del template base del proyecto.
 
-VERSIÓN FINAL:
-- Información general
-- Contacto
-- Amenazas
-- Afectaciones (completo)
-- Efectos adicionales
-- Limpieza de datos
+Responsabilidades:
+- copiar el template base
+- abrir el archivo mediante Microsoft Excel
+- procesar información por secciones
+- escribir datos utilizando COM
+- conservar formatos, listas y validaciones
+- generar archivos Excel finales
+- manejar errores de generación
 
-Incluye manejo seguro de celdas combinadas.
+Secciones implementadas:
+- información general
+- contacto
+- amenazas
+- afectaciones
+- efectos adicionales
+- vulnerabilidades
+- capacidades
+
+Características:
+- automatización mediante COM
+- conservación de validaciones
+- conservación de listas desplegables
+- conservación de formatos
+- arquitectura modular
+- manejo controlado de errores
 """
 
-import os
-from datetime import datetime
-from openpyxl import load_workbook
+# =========================================
+# IMPORTACIONES
+# =========================================
 
-# Mappings
-from mappings.mapping import mapping_info
-from mappings.mapping_contacto import mapping_contacto
-from mappings.mapping_amenazas import mapping_amenazas
+import os
+import re
+import shutil
+
+from datetime import datetime
+
+import pythoncom
+import win32com.client
+
+from utils.logger import logger
+
+
+# =========================================
+# MAPPINGS
+# =========================================
+
+from mappings.mapping import (
+    mapping_info
+)
+
+from mappings.mapping_contacto import (
+    mapping_contacto
+)
+
+from mappings.mapping_amenazas import (
+    mapping_amenazas
+)
+
 from mappings.mapping_afectaciones import (
     mapping_afectaciones_simple,
     mapping_afectaciones_bloque
 )
+
 from mappings.mapping_efectos import (
     mapping_efectos,
     mapping_efectos_texto
 )
 
+from mappings.mapping_vulnerabilidades import (
+    mapping_vulnerabilidades
+)
 
-# =========================
-# LIMPIEZA
-# =========================
+from mappings.mapping_capacidades import (
+    mapping_capacidades,
+    mapping_capacidades_educativas
+)
+
+from config.config import (
+    RUTA_TEMPLATE,
+    RUTA_OUTPUT
+)
+
+# =========================================
+# LIMPIEZA DE DATOS
+# =========================================
 def limpiar_valor(valor):
+
+    """
+    Limpia valores provenientes
+    del Excel origen.
+
+    Reglas aplicadas:
+    - None -> ""
+    - nan -> ""
+    - elimina espacios innecesarios
+
+    Args:
+        valor:
+            Valor original.
+
+    Returns:
+        str:
+            Valor limpio.
+    """
+
     if valor is None:
+
         return ""
 
     valor = str(valor).strip()
 
     if valor.lower() == "nan":
+
         return ""
 
     return valor
 
 
-# =========================
-# CELDAS COMBINADAS
-# =========================
-def escribir_en_celda(ws, cell, valor):
-    for merged_range in ws.merged_cells.ranges:
-        if cell in merged_range:
-            cell = merged_range.start_cell.coordinate
-            break
+# =========================================
+# LIMPIAR TEXTO PARA NOMBRES DE ARCHIVO
+# =========================================
+def limpiar_texto_archivo(texto):
 
-    ws[cell] = valor
+    """
+    Limpia caracteres inválidos
+    para nombres de archivos.
+
+    Reemplaza:
+    - espacios por "_"
+    - elimina caracteres especiales
+
+    Args:
+        texto (str):
+            Texto original.
+
+    Returns:
+        str:
+            Texto seguro para archivos.
+    """
+
+    texto = limpiar_valor(texto)
+
+    texto = texto.replace(" ", "_")
+
+    texto = re.sub(
+        r'[^A-Za-z0-9_\-]',
+        '',
+        texto
+    )
+
+    return texto
 
 
-# =========================
-# SECCIONES
-# =========================
-def procesar_info_general(ws, data):
+# =========================================
+# ESCRITURA SEGURA EN CELDAS
+# =========================================
+def escribir_en_celda(
+    ws,
+    cell,
+    valor
+):
+
+    """
+    Escribe un valor en una celda
+    utilizando Microsoft Excel
+    mediante COM.
+
+    Args:
+        ws:
+            Hoja activa de Excel.
+
+        cell (str):
+            Celda destino.
+
+        valor:
+            Valor a escribir.
+    """
+
+    try:
+
+        ws.Range(cell).Value = valor
+
+    except Exception as error_escritura:
+
+        logger.error(
+            f"Error escribiendo en "
+            f"la celda {cell}: "
+            f"{error_escritura}"
+        )
+
+        raise
+
+
+# =========================================
+# INFORMACIÓN GENERAL
+# =========================================
+def procesar_info_general(
+    ws,
+    data
+):
+
+    """
+    Procesa la sección:
+    información general.
+    """
+
     for field, config in mapping_info.items():
-        valor = limpiar_valor(data.get(field))
-        escribir_en_celda(ws, config["cell"], valor)
+
+        valor = limpiar_valor(
+            data.get(field)
+        )
+
+        escribir_en_celda(
+            ws,
+            config["cell"],
+            valor
+        )
 
 
-def procesar_contacto(ws, data):
+# =========================================
+# CONTACTO
+# =========================================
+def procesar_contacto(
+    ws,
+    data
+):
+
+    """
+    Procesa la sección:
+    contacto.
+    """
+
     for field, config in mapping_contacto.items():
-        valor = limpiar_valor(data.get(field))
-        escribir_en_celda(ws, config["cell"], valor)
+
+        valor = limpiar_valor(
+            data.get(field)
+        )
+
+        escribir_en_celda(
+            ws,
+            config["cell"],
+            valor
+        )
 
 
-def procesar_amenazas(ws, data):
+# =========================================
+# AMENAZAS
+# =========================================
+def procesar_amenazas(
+    ws,
+    data
+):
+
+    """
+    Procesa la sección:
+    amenazas.
+    """
+
     for field, config in mapping_amenazas.items():
-        valor = limpiar_valor(data.get(field))
-        escribir_en_celda(ws, config["cell"], valor)
+
+        valor = limpiar_valor(
+            data.get(field)
+        )
+
+        escribir_en_celda(
+            ws,
+            config["cell"],
+            valor
+        )
 
 
-# =========================
+# =========================================
 # AFECTACIONES
-# =========================
-def procesar_afectaciones(ws, data):
+# =========================================
+def procesar_afectaciones(
+    ws,
+    data
+):
 
-    # --- FILAS NORMALES
-    for field, config in mapping_afectaciones_simple.items():
+    """
+    Procesa la sección:
+    afectaciones.
 
-        valor = limpiar_valor(data.get(field)).lower()
-        texto = limpiar_valor(data.get(field + "_txt"))
+    Incluye:
+    - checks automáticos
+    - comentarios
+    - bloque especial
+    - detalle general del evento
+    """
+
+    # =====================================
+    # AFECTACIONES SIMPLES
+    # =====================================
+
+    for field, config in (
+        mapping_afectaciones_simple.items()
+    ):
+
+        valor = limpiar_valor(
+            data.get(field)
+        ).lower()
+
+        texto = limpiar_valor(
+            data.get(field + "_txt")
+        )
 
         escribir_en_celda(
             ws,
@@ -96,15 +316,24 @@ def procesar_afectaciones(ws, data):
         )
 
         if "text_cell" in config:
-            escribir_en_celda(ws, config["text_cell"], texto)
 
-    # --- BLOQUE GRANDE
-    descripcion = []
+            escribir_en_celda(
+                ws,
+                config["text_cell"],
+                texto
+            )
 
-    for field, config in mapping_afectaciones_bloque.items():
+    # =====================================
+    # BLOQUE ESPECIAL
+    # =====================================
 
-        valor = limpiar_valor(data.get(field)).lower()
-        texto = limpiar_valor(data.get(config["text_field"]))
+    for field, config in (
+        mapping_afectaciones_bloque.items()
+    ):
+
+        valor = limpiar_valor(
+            data.get(field)
+        ).lower()
 
         escribir_en_celda(
             ws,
@@ -112,60 +341,532 @@ def procesar_afectaciones(ws, data):
             "X" if valor == "si" else ""
         )
 
-        if valor == "si" and texto:
-            descripcion.append(f"{config['label']}: {texto}")
+    # =====================================
+    # DETALLE GENERAL DEL EVENTO
+    # =====================================
 
-    escribir_en_celda(ws, "C32", "\n".join(descripcion))
+    detalle_evento = limpiar_valor(
+        data.get("detalle_evento")
+    )
+
+    escribir_en_celda(
+        ws,
+        "C32",
+        detalle_evento
+    )
 
 
-# =========================
+# =========================================
 # EFECTOS ADICIONALES
-# =========================
-def procesar_efectos(ws, data):
+# =========================================
+def procesar_efectos(
+    ws,
+    data
+):
 
-    # --- SI / NO + TEXTO
+    """
+    Procesa la sección:
+    efectos adicionales.
+    """
+
+    # =====================================
+    # RESPUESTAS SI / NO
+    # =====================================
+
     for field, config in mapping_efectos.items():
 
-        valor = limpiar_valor(data.get(field)).lower()
-        texto = limpiar_valor(data.get(field + "_txt"))
+        valor = limpiar_valor(
+            data.get(field)
+        ).lower()
 
-        # escribir "si" o "no"
-        escribir_en_celda(ws, config["value_cell"], valor)
+        texto = limpiar_valor(
+            data.get(field + "_txt")
+        )
 
-        # comentario
-        escribir_en_celda(ws, config["text_cell"], texto)
+        escribir_en_celda(
+            ws,
+            config["value_cell"],
+            valor
+        )
 
-    # --- TEXTO LARGO
-    for field, config in mapping_efectos_texto.items():
+        escribir_en_celda(
+            ws,
+            config["text_cell"],
+            texto
+        )
 
-        texto = limpiar_valor(data.get(field))
-        escribir_en_celda(ws, config["cell"], texto)
+    # =====================================
+    # TEXTOS LARGOS
+    # =====================================
+
+    for field, config in (
+        mapping_efectos_texto.items()
+    ):
+
+        texto = limpiar_valor(
+            data.get(field)
+        )
+
+        escribir_en_celda(
+            ws,
+            config["cell"],
+            texto
+        )
 
 
-# =========================
-# GENERADOR
-# =========================
+# =========================================
+# VULNERABILIDADES
+# =========================================
+def procesar_vulnerabilidades(
+    ws,
+    data
+):
+
+    """
+    Procesa la sección:
+    vulnerabilidades.
+
+    IMPORTANTE:
+    - no modificar preguntas
+    - no modificar títulos
+    - solo escribir respuestas
+    """
+
+    for field, config in (
+        mapping_vulnerabilidades.items()
+    ):
+
+        texto = limpiar_valor(
+            data.get(field)
+        )
+
+        escribir_en_celda(
+            ws,
+            config["cell"],
+            texto
+        )
+
+
+# =========================================
+# CAPACIDADES
+# =========================================
+def procesar_capacidades(
+    ws,
+    data
+):
+
+    """
+    Procesa la sección:
+    capacidades.
+
+    Incluye:
+    - capacidades institucionales
+    - capacidades escolares
+    - instituciones educativas
+    """
+
+    # =====================================
+    # CAPACIDADES GENERALES
+    # =====================================
+
+    for field, config in (
+        mapping_capacidades.items()
+    ):
+
+        valor = limpiar_valor(
+            data.get(field)
+        ).lower()
+
+        texto = limpiar_valor(
+            data.get(field + "_txt")
+        )
+
+        escribir_en_celda(
+            ws,
+            config["value_cell"],
+            valor
+        )
+
+        escribir_en_celda(
+            ws,
+            config["text_cell"],
+            texto
+        )
+
+    # =====================================
+    # INSTITUCIONES EDUCATIVAS
+    # =====================================
+
+    for field, config in (
+        mapping_capacidades_educativas.items()
+    ):
+
+        valor = limpiar_valor(
+            data.get(field)
+        ).lower()
+
+        escribir_en_celda(
+            ws,
+            config["value_cell"],
+            valor
+        )
+
+    # =====================================
+    # NOTA
+    # =====================================
+    #
+    # La celda consolidada E62-F66
+    # permanece vacía temporalmente.
+    #
+    # Actualmente el formulario
+    # origen no incluye un campo
+    # asociado a esta sección.
+    #
+    # La estructura queda preparada
+    # para futuras ampliaciones.
+    #
+    # =====================================
+
+
+# =========================================
+# GENERADOR PRINCIPAL
+# =========================================
 def generar_excel(data):
 
-    os.makedirs("output", exist_ok=True)
+    """
+    Genera un archivo Excel individual
+    utilizando el template base.
 
-    wb = load_workbook("templates/template.xlsx")
-    ws = wb.active
+    Args:
+        data (dict):
+            Registro individual.
 
-    procesar_info_general(ws, data)
-    procesar_contacto(ws, data)
-    procesar_amenazas(ws, data)
-    procesar_afectaciones(ws, data)
-    procesar_efectos(ws, data)
+    Returns:
+        str:
+            Ruta del archivo generado.
+    """
 
-    id_record = limpiar_valor(data.get("id_record", "sin_id"))
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    excel = None
+    workbook = None
 
-    filename = f"output/reporte_{id_record}_{timestamp}.xlsx"
+    logger.info(
+        "Iniciando generación "
+        "del archivo Excel"
+    )
+
+    # =====================================
+    # CREAR CARPETA OUTPUT
+    # =====================================
+
+    os.makedirs(
+        RUTA_OUTPUT,
+        exist_ok=True
+    )
 
     try:
-        wb.save(filename)
-        print(f"✔ Archivo generado: {filename}")
+
+        # =================================
+        # PREPARAR MICROSOFT EXCEL
+        # =================================
+
+        logger.info(
+            "Preparando Microsoft Excel"
+        )
+
+        pythoncom.CoInitialize()
+
+        excel = win32com.client.DispatchEx(
+            "Excel.Application"
+        )
+
+        excel.Visible = False
+
+        excel.DisplayAlerts = False
+
+        logger.info(
+            "Instancia de Excel creada "
+            "correctamente"
+        )
+
+        # =================================
+        # DATOS PARA NOMBRE DEL ARCHIVO
+        # =================================
+
+        id_record = limpiar_texto_archivo(
+            data.get(
+                "id_record",
+                "sin_id"
+            )
+        )
+
+        fecha_diligencia = limpiar_texto_archivo(
+            data.get(
+                "fecha_diligencia",
+                "sin_fecha"
+            )
+        )
+
+        contacto = limpiar_texto_archivo(
+            data.get(
+                "contacto",
+                "sin_contacto"
+            )
+        )
+
+        timestamp = datetime.now().strftime(
+            "%Y%m%d_%H%M%S"
+        )
+
+        # =================================
+        # GENERAR NOMBRE FINAL
+        # =================================
+
+        filename = os.path.join(
+            RUTA_OUTPUT,
+            f"reporte_"
+            f"{id_record}_"
+            f"{fecha_diligencia}_"
+            f"{contacto}_"
+            f"{timestamp}.xlsx"
+        )
+
+        # =================================
+        # VALIDAR TEMPLATE
+        # =================================
+
+        if not os.path.exists(
+            RUTA_TEMPLATE
+        ):
+
+            raise FileNotFoundError(
+                f"No se encontró el "
+                f"template: {RUTA_TEMPLATE}"
+            )
+
+        # =================================
+        # COPIAR TEMPLATE
+        # =================================
+
+        logger.info(
+            "Copiando template "
+            "al archivo de salida"
+        )
+
+        shutil.copy2(
+            RUTA_TEMPLATE,
+            filename
+        )
+
+        logger.info(
+            "Template copiado "
+            "correctamente"
+        )
+
+        # =================================
+        # ABRIR COPIA DEL TEMPLATE
+        # =================================
+
+        logger.info(
+            "Abriendo archivo Excel"
+        )
+
+        workbook = excel.Workbooks.Open(
+            os.path.abspath(filename)
+        )
+
+        ws = workbook.Worksheets(1)
+
+        logger.info(
+            "Archivo Excel abierto "
+            "correctamente"
+        )
+
+        # =================================
+        # PROCESAR SECCIONES
+        # =================================
+
+        logger.info(
+            "Procesando información general"
+        )
+
+        procesar_info_general(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando contacto"
+        )
+
+        procesar_contacto(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando amenazas"
+        )
+
+        procesar_amenazas(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando afectaciones"
+        )
+
+        procesar_afectaciones(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando efectos adicionales"
+        )
+
+        procesar_efectos(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando vulnerabilidades"
+        )
+
+        procesar_vulnerabilidades(
+            ws,
+            data
+        )
+
+        logger.info(
+            "Procesando capacidades"
+        )
+
+        procesar_capacidades(
+            ws,
+            data
+        )
+
+        # =================================
+        # GUARDAR ARCHIVO
+        # =================================
+
+        logger.info(
+            f"Guardando archivo: "
+            f"{filename}"
+        )
+
+        workbook.Save()
+
+        logger.info(
+            f"Archivo generado "
+            f"correctamente: "
+            f"{filename}"
+        )
+
+        print(
+            f"✔ Archivo generado: "
+            f"{filename}"
+        )
+
+        return filename
+
+    except FileNotFoundError:
+
+        logger.error(
+            f"No se encontró el "
+            f"template: {RUTA_TEMPLATE}"
+        )
+
+        print(
+            "\n[ERROR] No se encontró "
+            "el archivo template."
+        )
+
+        raise
 
     except PermissionError:
-        print("Error: cierra el archivo si está abierto")
+
+        logger.error(
+            "No fue posible guardar "
+            "el archivo Excel"
+        )
+
+        print(
+            "\n[ERROR] No fue posible "
+            "guardar el archivo Excel."
+        )
+
+        raise
+
+    except Exception as error_excel:
+
+        logger.error(
+            f"Error generando Excel: "
+            f"{error_excel}"
+        )
+
+        print(
+            f"\n[ERROR] {error_excel}"
+        )
+
+        raise
+
+    finally:
+
+        # ==============================
+        # CERRAR WORKBOOK
+        # ==============================
+
+        try:
+
+            if workbook is not None:
+
+                workbook.Close(
+                    SaveChanges=False
+                )
+
+                logger.info(
+                    "Workbook cerrado"
+                )
+
+        except Exception as error:
+
+            logger.warning(
+                f"Error cerrando workbook: "
+                f"{error}"
+            )
+
+        # ==============================
+        # CERRAR EXCEL
+        # ==============================
+
+        try:
+
+            if excel is not None:
+
+                excel.Quit()
+
+                logger.info(
+                    "Excel cerrado"
+                )
+
+        except Exception as error:
+
+            logger.warning(
+                f"Error cerrando Excel: "
+                f"{error}"
+            )
+
+        # ==============================
+        # FINALIZAR COM
+        # ==============================
+
+        try:
+
+            pythoncom.CoUninitialize()
+
+        except Exception:
+
+            pass

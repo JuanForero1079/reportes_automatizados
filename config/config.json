@@ -1,0 +1,5 @@
+{
+    "ruta_excel": "input/datos_origen.xlsx",
+    "template_excel": "templates/template.xlsx",
+    "output_dir": "output"
+}
