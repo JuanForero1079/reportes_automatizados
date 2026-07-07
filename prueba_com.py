@@ -32,13 +32,38 @@ try:
 
     ws = workbook.Worksheets(1)
 
+    print("================================")
+    print("Workbook:", workbook.FullName)
+    print("FileFormat:", workbook.FileFormat)
+    print("ReadOnly:", workbook.ReadOnly)
+    print("Sheets:", workbook.Worksheets.Count)
+    print("Shapes:", ws.Shapes.Count)
+
+    try:
+       print("Validation B6:", ws.Range("B6").Validation.Type)
+    except Exception as e:
+       print("Validation Error:", e)
+
+    print("================================")
+
     # ============================
     # ESCRIBIR SOLO UNA CELDA
     # ============================
 
     ws.Range("B6").Value = "Antioquia"
 
+    print("----- ANTES DE SAVE -----")
+    print("Shapes:", ws.Shapes.Count)
+    print("Validation:", ws.Range("B6").Validation.Type)
+
     workbook.Save()
+
+    print("----- DESPUÉS DE SAVE -----")
+    print("Shapes:", ws.Shapes.Count)
+    print("Validation:", ws.Range("B6").Validation.Type)          
+
+    print("Saved:", workbook.Saved)
+    print("CompatibilityMode:", workbook.CompatibilityMode)
 
 finally:
 
@@ -48,4 +73,6 @@ finally:
     excel.Quit()
     pythoncom.CoUninitialize()
 
+print(os.path.abspath(TEMPLATE))
 print("Prueba finalizada.")
+print(workbook.FullName)
