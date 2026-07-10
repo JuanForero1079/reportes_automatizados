@@ -211,16 +211,15 @@ def procesar_info_general(
 
     for field, config in mapping_info.items():
 
-        if field != "departamento_name":
-            continue
-
-        valor = "Antioquia"
+        valor = limpiar_valor(
+            data.get(field)
+        )
 
         escribir_en_celda(
             ws,
             config["cell"],
             valor
-        )
+        )     
 
 
 # =========================================
@@ -546,19 +545,10 @@ def generar_excel(data):
         str:
             Ruta del archivo generado.
     """
-    
-    print("================================")
-    print("Archivo:", __file__)
-    print("================================")
-    
+       
     excel = None
     workbook = None
-
-    logger.info(
-        "Iniciando generación "
-        "del archivo Excel"
-    )
-
+    
     # =====================================
     # CREAR CARPETA OUTPUT
     # =====================================
@@ -660,17 +650,26 @@ def generar_excel(data):
         logger.info(f"RUTA_TEMPLATE: {RUTA_TEMPLATE}")
         logger.info(f"DESTINO: {filename}")
         
+
+        logger.info("=" * 80)
+        logger.info("INICIO GENERACIÓN EXCEL")
+        logger.info(f"Template: {RUTA_TEMPLATE}")
+        logger.info(f"Existe template: {os.path.exists(RUTA_TEMPLATE)}")
+        logger.info(f"Salida: {filename}")
+        logger.info("=" * 80)
+        
         shutil.copy2(
             RUTA_TEMPLATE,
             filename
         )
 
+        logger.info("Template copiado correctamente.")
+        logger.info(f"Existe salida: {os.path.exists(filename)}")
+
         logger.info(
             "Template copiado "
             "correctamente"
         )
-
-        print(os.path.abspath(RUTA_TEMPLATE))
 
         # =================================
         # ABRIR COPIA DEL TEMPLATE
@@ -684,21 +683,19 @@ def generar_excel(data):
             os.path.abspath(filename)
         )
 
+
+        logger.info(f"Workbook abierto: {workbook.FullName}")
+
         ws = workbook.Worksheets(1)
 
-        print("================================")
-        print("Workbook:", workbook.FullName)
-        print("FileFormat:", workbook.FileFormat)
-        print("ReadOnly:", workbook.ReadOnly)
-        print("Sheets:", workbook.Worksheets.Count)
-        print("Shapes:", ws.Shapes.Count)
+        logger.info(f"Shapes: {ws.Shapes.Count}")
 
         try:
-           print("Validation B6:", ws.Range("B6").Validation.Type)
+            logger.info(
+                f"B6 Validation: {ws.Range('B6').Validation.Type}"
+            )
         except Exception as e:
-            print("Validation Error:", e)
-
-        print("================================")
+            logger.error(e)
 
         logger.info(
             "Archivo Excel abierto "
@@ -718,7 +715,7 @@ def generar_excel(data):
             data
         )
 
-        """logger.info(
+        logger.info(
             "Procesando contacto"
         )
 
@@ -770,7 +767,7 @@ def generar_excel(data):
         procesar_capacidades(
             ws,
             data
-        )"""
+        )
 
         # =================================
         # GUARDAR ARCHIVO
@@ -781,17 +778,13 @@ def generar_excel(data):
             f"{filename}"
         )
 
-        print("----- ANTES DE SAVE -----")
-        print("Shapes:", ws.Shapes.Count)
-        print("Validation:", ws.Range("B6").Validation.Type)
-
         workbook.Save()
 
-        print("----- DESPUÉS DE SAVE -----")
-        print("Shapes:", ws.Shapes.Count)
-        print("Validation:", ws.Range("B6").Validation.Type)
+        # =================================
+        # PRUEBA DE REAPERTURA
+        # =================================
 
-        print("Saved:", workbook.Saved)
+        logger.info("Workbook de verificación cerrado")
 
         logger.info(
             f"Archivo generado "
@@ -857,12 +850,9 @@ def generar_excel(data):
 
             if workbook is not None:
 
+                # Cerrar el workbook original
                 workbook.Close(
                     SaveChanges=False
-                )
-
-                logger.info(
-                    "Workbook cerrado"
                 )
 
         except Exception as error:

@@ -28,7 +28,7 @@ from services.extractor import (
     obtener_registros_desde_excel
 )
 
-from services.excel_writer_openpyxl import (
+from services.excel_writer import (
     generar_excel
 )
 
