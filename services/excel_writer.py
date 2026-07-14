@@ -37,6 +37,8 @@ import os
 import re
 import shutil
 
+from tkinter import filedialog
+
 from datetime import datetime
 
 import pythoncom
@@ -531,7 +533,7 @@ def procesar_capacidades(
 # =========================================
 # GENERADOR PRINCIPAL
 # =========================================
-def generar_excel(data):
+def generar_excel(data, filename=None):
 
     """
     Genera un archivo Excel individual
@@ -583,47 +585,47 @@ def generar_excel(data):
             "correctamente"
         )
 
-        # =================================
-        # DATOS PARA NOMBRE DEL ARCHIVO
-        # =================================
+        
+        # ===================================
+        # Generar nombre automático (MASIVA)
+        # ===================================
 
-        id_record = limpiar_texto_archivo(
-            data.get(
-                "id_record",
-                "sin_id"
+        if filename is None:
+
+            id_record = limpiar_texto_archivo(
+                data.get(
+                    "id_record",
+                    "sin_id"
+                )
             )
-        )
 
-        fecha_diligencia = limpiar_texto_archivo(
-            data.get(
-                "fecha_diligencia",
-                "sin_fecha"
+            fecha_diligencia = limpiar_texto_archivo(
+                data.get(
+                    "fecha_diligencia",
+                    "sin_fecha"
+                )
             )
-        )
 
-        contacto = limpiar_texto_archivo(
-            data.get(
-                "contacto",
-                "sin_contacto"
+            contacto = limpiar_texto_archivo(
+                data.get(
+                    "contacto",
+                    "sin_contacto"
+                )
             )
-        )
 
-        timestamp = datetime.now().strftime(
-            "%Y%m%d_%H%M%S"
-        )
+            timestamp = datetime.now().strftime(
+                "%Y%m%d_%H%M%S"
+            )
 
-        # =================================
-        # GENERAR NOMBRE FINAL
-        # =================================
+            filename = os.path.join(
+                RUTA_OUTPUT,
+                f"reporte_"
+                f"{id_record}",
+                f"{fecha_diligencia}",
+                f"{contacto}_"
+                f"{timestamp}.xlsx"
+            )
 
-        filename = os.path.join(
-            RUTA_OUTPUT,
-            f"reporte_"
-            f"{id_record}_"
-            f"{fecha_diligencia}_"
-            f"{contacto}_"
-            f"{timestamp}.xlsx"
-        )
 
         # =================================
         # VALIDAR TEMPLATE

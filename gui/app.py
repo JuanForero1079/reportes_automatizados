@@ -1,10 +1,14 @@
 import threading
 import customtkinter as ctk
+import os
 
 
 # =========================================
 # IMPORTACIONES BACKEND
 # =========================================
+
+from datetime import datetime
+from tkinter import filedialog
 
 from services.extractor import (
     obtener_registros_desde_excel
@@ -15,7 +19,8 @@ from services.excel_writer import (
 )
 
 from config.config import (
-    RUTA_EXCEL
+    RUTA_EXCEL,
+    RUTA_OUTPUT
 )
 
 
@@ -284,12 +289,81 @@ def generar_reporte_individual():
             f"{seleccion}"
         )
 
-        generar_excel(
-            registro_seleccionado
+        # =========================================
+        # Nombre Sugerido
+        # =========================================
+
+        id_record = str(
+            registro_seleccionado.get(
+                "id_record",
+                "sin_id"
+            )
         )
 
+        fecha_diligencia = str(
+            registro_seleccionado.get(
+                "fecha_diligencia",
+                "sin_fecha"
+            )
+        )
+
+        contacto = str(
+            registro_seleccionado.get(
+                "contacto",
+                "sin_contacto"
+            )
+        )
+
+        timestamp = datetime.now().strftime(
+            "%Y%m%d_%H%M%S"
+        )
+
+        nombre_sugerido = (
+            f"reporte_"
+            f"{id_record}_"
+            f"{fecha_diligencia}_"
+            f"{contacto}_"
+            f"{timestamp}.xlsx"
+        )
+        
+        # =========================================
+        # Guardar como...
+        # =========================================
+
+        filename = filedialog.asksaveasfilename(
+            title="Guardar reporte Excel",
+            initialdir=RUTA_OUTPUT,
+            initialfile=nombre_sugerido,
+            defaultextension=".xlsx",
+            filetypes=[
+                ("Archivos Excel", "*.xlsx")
+            ]
+        )
+
+        if not filename:
+
+            agregar_log(
+                "[INFO] Generación canccelada por el usuario."
+            )
+
+            return
+        ruta = generar_excel(
+            registro_seleccionado,
+            filename
+        )
+
+
+        # El usuario canceló el cuadro "Guardar como..."
+        if ruta is None:
+            
+            agregar_log(
+                "[INFO] Generación cancelada por el usuario."
+            )
+
+            return
         agregar_log(
-            "[SUCCESS] Reporte generado correctamente"
+        
+            f"[SUCCESS] Reporte generado correctamente:\n{ruta}"
         )
 
     except Exception as error:
@@ -298,18 +372,6 @@ def generar_reporte_individual():
             f"[ERROR] Error generando reporte: "
             f"{error}"
         )
-
-# =========================================
-# THREAD GENERACIÓN INDIVIDUAL
-# =========================================
-
-def iniciar_generacion_individual():
-
-    hilo = threading.Thread(
-        target=generar_reporte_individual
-    )
-
-    hilo.start()
 
 # =========================================
 # THREAD BÚSQUEDA
@@ -422,7 +484,7 @@ btn_individual = ctk.CTkButton(
     text="Generación Individual",
     width=250,
     height=40,
-    command=iniciar_generacion_individual
+    command=generar_reporte_individual
 )
 
 btn_individual.pack(pady=20)
